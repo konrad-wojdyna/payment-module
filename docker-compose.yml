@@ -1,0 +1,91 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: payment-postgres
+    restart: unless-stopped
+
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB} payments_db
+      POSTGRES_USER: ${POSTGRES_USER} admin
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD} admin123
+      PGDATA: /var/lib/postgresql/data/pgdata
+
+    ports:
+      - "5433:5432"
+
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+
+      # Optional: Initial SQL scripts
+      # - ./init.sql:/docker-entrypoint-initdb.d/init.sql
+
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+    networks:
+      - payment-network
+
+  # ============= pgAdmin (Optional - Database UI) =============
+  # Uncomment if you want a web UI to manage PostgreSQL
+  # Access at: http://localhost:5050
+
+  # pgadmin:
+  #   image: dpage/pgadmin4:latest
+  #   container_name: payment-pgadmin
+  #   restart: unless-stopped
+  #
+  #   environment:
+  #     # Values from .env file
+  #     PGADMIN_DEFAULT_EMAIL: ${PGADMIN_EMAIL:-admin@payment.com}
+  #     PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_PASSWORD}
+  #     PGADMIN_CONFIG_SERVER_MODE: 'False'
+  #
+  #   ports:
+  #     - "5050:80"
+  #
+  #   volumes:
+  #     - pgadmin-data:/var/lib/pgadmin
+  #
+  #   depends_on:
+  #     - postgres
+  #
+  #   networks:
+  #     - payment-network
+
+# ============= Networks =============
+networks:
+  payment-network:
+    driver: bridge
+
+# ============= Volumes (Persistent Storage) =============
+volumes:
+  postgres-data:
+    driver: local
+
+  # Uncomment if using pgAdmin
+  # pgadmin-data:
+  #   driver: local
+
+# ===================================
+# USAGE:
+# ===================================
+# Setup (FIRST TIME):
+#   1. cp .env.example .env
+#   2. Edit .env with your passwords
+#   3. docker-compose up -d
+#
+# Start services:    docker-compose up -d
+# Stop services:     docker-compose down
+# View logs:         docker-compose logs -f postgres
+# Remove volumes:    docker-compose down -v
+#
+# Connect to DB:
+# - Host: localhost
+# - Port: 5432 (or your custom port)
+# - Database: [from .env]
+# - Username: [from .env]
+# - Password: [from .env]
+# ===================================
